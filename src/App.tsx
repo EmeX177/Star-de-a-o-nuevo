@@ -27,6 +27,7 @@ import {
   createKingdom,
   formatSpanishDate,
   getPublicKingdom,
+  getGiftSender,
   getSavedCodeShortcuts,
   subscribeToKingdom,
   updateKingdom,
@@ -550,6 +551,7 @@ function AppContent() {
             gifts={gifts}
             wigglingGiftId={wigglingGiftId}
             onClickGift={isOwner ? handleClickGift : undefined}
+            onPreviewSender={isOwner ? (gift) => getGiftSender(kingdom.shareId, gift.id, ownerCode) : undefined}
           />
 
           {/* Role-specific primary action bar */}
