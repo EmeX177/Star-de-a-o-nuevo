@@ -47,6 +47,11 @@ function readShareParam(): string {
   return (params.get('r') || params.get('share') || '').trim();
 }
 
+function readManageParam(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('manage')?.trim() || '';
+}
+
 function toDatetimeLocalIso(ms: number): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -69,6 +74,7 @@ function buildInitialDraft(): KingdomDraft {
 
 function AppContent() {
   const initialShareId = useMemo(() => readShareParam(), []);
+  const initialManageId = useMemo(() => readManageParam(), []);
   const previewKings = useMemo(() => createDefaultKings(), []);
   const previewElements = useMemo(() => createDefaultElements(), []);
 
@@ -78,7 +84,7 @@ function AppContent() {
   const [revealedSecrets, setRevealedSecrets] = useState<RevealedGiftSecret[]>([]);
   const [ownerCode, setOwnerCode] = useState<string>('');
   const [serverTime, setServerTime] = useState<number>(() => Date.now());
-  const [loadingKingdom, setLoadingKingdom] = useState(Boolean(initialShareId));
+  const [loadingKingdom, setLoadingKingdom] = useState(Boolean(initialShareId || initialManageId));
   const [loadError, setLoadError] = useState('');
 
   // Editor state
@@ -110,34 +116,32 @@ function AppContent() {
   }, []);
 
   const isOwner = Boolean(kingdom && ownerCode);
+  const isInvitation = Boolean(kingdom && !ownerCode && view === 'stage');
   const isUnlocked = kingdom ? Math.max(serverTime, Date.now()) >= kingdom.openDate : false;
   const savedShortcuts = getSavedCodeShortcuts();
 
-  // Load shared kingdom immediately when opening `?r=<shareId>`
+  // Invitation links always open the guest view, even on the owner's device.
   useEffect(() => {
-    if (!initialShareId) return;
+    if (!initialShareId && !initialManageId) return;
     let active = true;
     async function loadPublic() {
       setLoadingKingdom(true);
       setLoadError('');
       try {
-        // If user previously saved the ownerCode for this exact shareId on this device, auto-verify it
-        const matchingShortcut = getSavedCodeShortcuts().find(
-          (s) => s.shareId === initialShareId
-        );
-        if (matchingShortcut) {
-          try {
-            const ownerRes = await accessKingdomByCode(matchingShortcut.ownerCode);
-            if (!active) return;
-            setKingdom(ownerRes.kingdom);
-            setGifts(ownerRes.gifts);
-            setRevealedSecrets(ownerRes.revealedSecrets);
-            setOwnerCode(ownerRes.ownerCode);
-            setServerTime(ownerRes.serverTime);
+        if (!initialShareId && initialManageId) {
+          const shortcut = getSavedCodeShortcuts().find((s) => s.shareId === initialManageId);
+          if (!shortcut) {
+            if (active) setShowCodeModal(true);
             return;
-          } catch {
-            // Fall through to guest view
           }
+          const ownerRes = await accessKingdomByCode(shortcut.ownerCode);
+          if (!active) return;
+          setKingdom(ownerRes.kingdom);
+          setGifts(ownerRes.gifts);
+          setRevealedSecrets(ownerRes.revealedSecrets);
+          setOwnerCode(ownerRes.ownerCode);
+          setServerTime(ownerRes.serverTime);
+          return;
         }
         const pub = await getPublicKingdom(initialShareId);
         if (!active) return;
@@ -157,7 +161,7 @@ function AppContent() {
     return () => {
       active = false;
     };
-  }, [initialShareId]);
+  }, [initialShareId, initialManageId]);
 
   // Real-time subscription for live gift arrivals & reveals
   useEffect(() => {
@@ -184,7 +188,7 @@ function AppContent() {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (sid) {
-      url.search = `?r=${encodeURIComponent(sid)}`;
+      url.search = `?manage=${encodeURIComponent(sid)}`;
     } else {
       url.search = '';
     }
@@ -343,7 +347,7 @@ function AppContent() {
       <StarfieldBackground />
 
       {/* Clean 3-zone top bar */}
-      <header className="sticky top-0 z-40 border-b border-[#E8C164]/15 bg-[#070A18]/80 backdrop-blur-md">
+      {!isInvitation && <header className="sticky top-0 z-40 border-b border-[#E8C164]/15 bg-[#070A18]/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
           <button
             type="button"
@@ -388,7 +392,7 @@ function AppContent() {
             {isOwner ? 'Compartir' : 'Tengo un código'}
           </button>
         </div>
-      </header>
+      </header>}
 
       {/* Toast notification */}
       {notice && (
@@ -545,7 +549,7 @@ function AppContent() {
             elements={kingdom.elements}
             gifts={gifts}
             wigglingGiftId={wigglingGiftId}
-            onClickGift={handleClickGift}
+            onClickGift={isOwner ? handleClickGift : undefined}
           />
 
           {/* Role-specific primary action bar */}
@@ -598,7 +602,7 @@ function AppContent() {
               <button
                 type="button"
                 onClick={() => setShowWrapModal(true)}
-                className="inline-flex items-center gap-2.5 rounded-xl bg-[#E8C164] px-9 py-4 text-sm font-bold text-[#070A18] hover:bg-[#F7E1A0] transition-colors shadow-[0_0_32px_rgba(232,193,100,0.34)] cursor-pointer whitespace-nowrap"
+                className="inline-flex w-full max-w-md items-center justify-center gap-3 rounded-2xl bg-[#E8C164] px-8 py-6 text-xl sm:text-2xl font-bold text-[#070A18] hover:bg-[#F7E1A0] transition-colors shadow-[0_0_32px_rgba(232,193,100,0.34)] cursor-pointer"
               >
                 <Gift className="h-5 w-5" />
                 DEJAR UN REGALO
@@ -606,23 +610,6 @@ function AppContent() {
               <p className="text-xs text-[#B6BAD6] max-w-md mx-auto">
                 Envuelve una caja con tu dedicatoria secreta sin registrarte. Nadie podrá leer tu mensaje hasta la fecha de apertura.
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs text-[#9EA3C4]">
-                <button
-                  type="button"
-                  onClick={() => setShowCodeModal(true)}
-                  className="hover:text-[#F7E1A0] underline underline-offset-4 cursor-pointer"
-                >
-                  ¿Eres el propietario? Introduce tu código
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={handleStartCreate}
-                  className="hover:text-[#F7E1A0] underline underline-offset-4 cursor-pointer"
-                >
-                  Crear mis propios Reyes
-                </button>
-              </div>
             </div>
           )}
         </main>
