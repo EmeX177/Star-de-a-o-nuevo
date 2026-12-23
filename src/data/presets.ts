@@ -13,11 +13,14 @@ import type {
   RobeStyle,
   WrapPattern,
 } from '../types';
+import heroThreeKings from '../assets/images/hero_three_kings_1797874389930.jpg';
+import stageDesert from '../assets/images/stage_night_desert_1797874392449.jpg';
+import stageSky from '../assets/images/share_magic_sky_1797874390543.jpg';
 
 export const ASSETS = {
-  heroThreeKings: '/src/assets/images/hero_three_kings_1797874389930.jpg',
-  stageDesert: '/src/assets/images/stage_night_desert_1797874392449.jpg',
-  stageSky: '/src/assets/images/share_magic_sky_1797874390543.jpg',
+  heroThreeKings,
+  stageDesert,
+  stageSky,
 } as const;
 
 export const KING_META: Record<
