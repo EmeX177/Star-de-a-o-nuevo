@@ -1,0 +1,2 @@
+[functions.kingdom-api]
+verify_jwt = false
