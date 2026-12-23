@@ -28,6 +28,14 @@ import {
 } from '../data/presets';
 
 const SHORTCUTS_KEY = 'star_reyes_owner_codes_v1';
+const isStaticHosting = import.meta.env.VITE_STATIC_HOSTING === 'true';
+
+async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (isStaticHosting) {
+    throw new Error('Esta función necesita Firebase configurado para funcionar en GitHub Pages.');
+  }
+  return fetch(input, init);
+}
 
 export function getSavedCodeShortcuts(): SavedCodeShortcut[] {
   try {
@@ -146,7 +154,7 @@ export async function createKingdom(params: {
   }
 
   // Express server API
-  const res = await fetch('/api/kingdoms', {
+  const res = await apiFetch('/api/kingdoms', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
@@ -257,7 +265,7 @@ export async function accessKingdomByCode(rawCode: string): Promise<{
     }
   }
 
-  const res = await fetch('/api/kingdoms/access', {
+  const res = await apiFetch('/api/kingdoms/access', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ownerCode }),
@@ -332,7 +340,7 @@ export async function getPublicKingdom(shareId: string): Promise<{
     };
   }
 
-  const res = await fetch(`/api/kingdoms/${encodeURIComponent(shareId)}`);
+  const res = await apiFetch(`/api/kingdoms/${encodeURIComponent(shareId)}`);
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || 'No encontramos estos Reyes Magos.');
@@ -374,7 +382,7 @@ export async function updateKingdom(
     return fresh.kingdom;
   }
 
-  const res = await fetch(`/api/kingdoms/${encodeURIComponent(shareId)}`, {
+  const res = await apiFetch(`/api/kingdoms/${encodeURIComponent(shareId)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...patch, ownerCode: normalizeOwnerCode(ownerCode) }),
@@ -439,7 +447,7 @@ export async function sendClosedGift(params: {
     };
   }
 
-  const res = await fetch(`/api/kingdoms/${encodeURIComponent(params.shareId)}/gifts`, {
+  const res = await apiFetch(`/api/kingdoms/${encodeURIComponent(params.shareId)}/gifts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -499,7 +507,7 @@ export async function openGiftSecret(
     };
   }
 
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/kingdoms/${encodeURIComponent(shareId)}/gifts/${encodeURIComponent(giftId)}/open`,
     {
       method: 'POST',
@@ -572,6 +580,7 @@ export function subscribeToKingdom(
   }
 
   // Real-time SSE stream from Express server
+  if (isStaticHosting) return () => {};
   const es = new EventSource(`/api/kingdoms/${encodeURIComponent(shareId)}/stream`);
   es.onmessage = (event) => {
     try {
