@@ -70,6 +70,12 @@ Deno.serve(async req => {
       await check(db.from("star_gifts").insert(g));
       return reply({gift:gift(g)});
     }
+    if (b.action === "sender") {
+      await owner(r,b.ownerCode);
+      const g: any = await check(db.from("star_gifts").select("sender").eq("id",clean(b.giftId,100)).eq("kingdom_id",r.id).maybeSingle());
+      if (!g) throw Error("Regalo no encontrado.");
+      return reply({senderName:g.sender || ""});
+    }
     if (b.action === "open") {
       await owner(r,b.ownerCode);
       if (now < r.data.openDate) throw Error("Todavía no ha llegado la fecha de apertura.");
