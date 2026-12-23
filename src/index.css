@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+
+  --color-night-950: #070a18;
+  --color-night-900: #0d1126;
+  --color-night-850: #131833;
+  --color-night-800: #1a2042;
+  --color-royal-purple: #261a44;
+  --color-gold-300: #f7e1a0;
+  --color-gold-400: #e8c164;
+  --color-gold-500: #d1a444;
+  --color-gold-600: #a87f2b;
+  --color-ivory: #f8f4ea;
+  --color-mist: #b6bad6;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #070a18;
+    color: #f8f4ea;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow-x: hidden;
+    background:
+      radial-gradient(ellipse 90% 55% at 50% -10%, rgba(69, 44, 128, 0.36), transparent 65%),
+      radial-gradient(ellipse 70% 45% at 85% 25%, rgba(209, 164, 68, 0.08), transparent 60%),
+      radial-gradient(ellipse 65% 50% at 15% 65%, rgba(44, 34, 92, 0.28), transparent 60%),
+      #070a18;
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e8c164;
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle celestial animations (compositor-only, respecting reduced motion) */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes floatGentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes shootingStar {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0.4);
+  }
+  12% {
+    opacity: 0.95;
+  }
+  45% {
+    opacity: 0;
+    transform: translate3d(-260px, 165px, 0) rotate(-32deg) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-260px, 165px, 0) rotate(-32deg) scaleX(1);
+  }
+}
+
+@keyframes softGlow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-twinkle {
+  animation: twinkle var(--twinkle-duration, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 6s ease-in-out infinite;
+}
+
+.animate-shooting-star {
+  animation: shootingStar var(--shoot-duration, 9s) ease-out var(--shoot-delay, 0s) infinite;
+}
+
+.animate-soft-glow {
+  animation: softGlow 5s ease-in-out infinite;
+}
+
+.animate-enter {
+  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes giftWiggle {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-50%) rotate(-8deg) scale(1.06);
+  }
+  40% {
+    transform: translateX(-50%) rotate(8deg) scale(1.08);
+  }
+  60% {
+    transform: translateX(-50%) rotate(-5deg) scale(1.05);
+  }
+  80% {
+    transform: translateX(-50%) rotate(4deg);
+  }
+}
+
+@keyframes giftDrop {
+  0% {
+    opacity: 0;
+    translate: 0 -26px;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.animate-gift-wiggle {
+  animation: giftWiggle 500ms ease-in-out;
+}
+
+.animate-gift-drop {
+  animation: giftDrop 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Custom subtle scrollbars for dark panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(13, 17, 38, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(232, 193, 100, 0.25);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 193, 100, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-twinkle,
+  .animate-float-gentle,
+  .animate-shooting-star,
+  .animate-soft-glow,
+  .animate-enter,
+  .animate-gift-wiggle,
+  .animate-gift-drop {
+    animation: none !important;
+  }
+}

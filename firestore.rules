@@ -1,0 +1,150 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidKingMap(king) {
+      return king is map
+        && king.keys().hasAll(['hairStyle', 'crownStyle', 'robeStyle', 'primaryColor', 'accentColor', 'accessory', 'expression'])
+        && king.keys().hasOnly(['hairStyle', 'crownStyle', 'robeStyle', 'primaryColor', 'accentColor', 'accessory', 'expression'])
+        && king.hairStyle is string && king.hairStyle.size() <= 40
+        && king.crownStyle is string && king.crownStyle.size() <= 40
+        && king.robeStyle is string && king.robeStyle.size() <= 40
+        && king.primaryColor is string && king.primaryColor.size() <= 24
+        && king.accentColor is string && king.accentColor.size() <= 24
+        && king.accessory is string && king.accessory.size() <= 40
+        && king.expression is string && king.expression.size() <= 40;
+    }
+
+    function isValidKingdom(data) {
+      return data.keys().hasAll(['shareId', 'title', 'ownerName', 'ownerCodeHash', 'backdrop', 'melchor', 'gaspar', 'baltasar', 'elements', 'openDate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['shareId', 'title', 'ownerName', 'ownerCodeHash', 'backdrop', 'melchor', 'gaspar', 'baltasar', 'elements', 'openDate', 'createdAt', 'updatedAt'])
+        && isValidId(data.shareId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.ownerName is string && data.ownerName.size() <= 60
+        && data.ownerCodeHash is string && data.ownerCodeHash.size() == 64 && data.ownerCodeHash.matches('^[a-f0-9]+$')
+        && data.backdrop is string && (data.backdrop == 'desert' || data.backdrop == 'sky' || data.backdrop == 'aurora')
+        && isValidKingMap(data.melchor)
+        && isValidKingMap(data.gaspar)
+        && isValidKingMap(data.baltasar)
+        && data.elements is list && data.elements.size() <= 24 && (data.elements.size() == 0 || data.elements[0] is map)
+        && data.openDate is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicGift(data, shareId) {
+      return data.keys().hasAll(['id', 'shareId', 'boxShape', 'paperColor', 'wrapPattern', 'ribbonColor', 'ribbonStyle', 'size', 'opened', 'createdAt'])
+        && data.keys().hasOnly(['id', 'shareId', 'boxShape', 'paperColor', 'wrapPattern', 'ribbonColor', 'ribbonStyle', 'size', 'opened', 'createdAt'])
+        && isValidId(data.id)
+        && data.shareId == shareId
+        && data.boxShape is string && (data.boxShape == 'square' || data.boxShape == 'tall' || data.boxShape == 'chest' || data.boxShape == 'bag' || data.boxShape == 'cylinder')
+        && data.paperColor is string && data.paperColor.size() <= 24
+        && data.wrapPattern is string && (data.wrapPattern == 'solid' || data.wrapPattern == 'stars' || data.wrapPattern == 'stripes' || data.wrapPattern == 'dots' || data.wrapPattern == 'diamonds')
+        && data.ribbonColor is string && data.ribbonColor.size() <= 24
+        && data.ribbonStyle is string && (data.ribbonStyle == 'classic' || data.ribbonStyle == 'double' || data.ribbonStyle == 'criss_cross' || data.ribbonStyle == 'star_knot')
+        && data.size is string && (data.size == 'sm' || data.size == 'md' || data.size == 'lg')
+        && data.opened is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGiftSecret(data) {
+      return data.keys().hasAll(['giftId', 'senderName', 'message', 'createdAt'])
+        && data.keys().hasOnly(['giftId', 'senderName', 'message', 'createdAt'])
+        && isValidId(data.giftId)
+        && data.senderName is string && data.senderName.size() <= 60
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // --- /kingdoms/{shareId} ---
+    match /kingdoms/{shareId} {
+      allow get: if isValidId(shareId);
+      allow list: if false;
+      allow create: if isValidId(shareId)
+        && isValidKingdom(incoming())
+        && incoming().shareId == shareId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      // Owner updates require supplying matching ownerCodeHash (unchanged)
+      allow update: if isValidId(shareId)
+        && isValidKingdom(incoming())
+        && incoming().shareId == existing().shareId
+        && incoming().ownerCodeHash == existing().ownerCodeHash
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'ownerName', 'backdrop', 'melchor', 'gaspar', 'baltasar', 'elements', 'openDate', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // --- Public Visual Gifts (ZERO secret text inside) ---
+      match /gifts/{giftId} {
+        allow get: if isValidId(shareId) && isValidId(giftId)
+          && exists(/databases/$(database)/documents/kingdoms/$(shareId));
+        allow list: if isValidId(shareId)
+          && exists(/databases/$(database)/documents/kingdoms/$(shareId));
+        allow create: if isValidId(shareId)
+          && isValidId(giftId)
+          && isValidPublicGift(incoming(), shareId)
+          && incoming().id == giftId
+          && incoming().opened == false
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/kingdoms/$(shareId));
+        allow update: if isValidId(shareId)
+          && isValidId(giftId)
+          && isValidPublicGift(incoming(), shareId)
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['opened'])
+          && request.time >= get(/databases/$(database)/documents/kingdoms/$(shareId)).data.openDate;
+        allow delete: if false;
+      }
+
+      // --- Secret Dedications (Unlistable & Server Time-Locked!) ---
+      match /secrets/{secretKey} {
+        allow list: if false;
+        allow get: if isValidId(shareId)
+          && isValidId(secretKey)
+          && exists(/databases/$(database)/documents/kingdoms/$(shareId))
+          && request.time >= get(/databases/$(database)/documents/kingdoms/$(shareId)).data.openDate;
+        allow create: if isValidId(shareId)
+          && isValidId(secretKey)
+          && isValidGiftSecret(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/kingdoms/$(shareId));
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Lookup index mapping SHA-256(ownerCode) -> shareId so owners can log in with ONLY their code
+    match /codeIndex/{codeHash} {
+      allow get: if codeHash is string && codeHash.size() == 64 && codeHash.matches('^[a-f0-9]+$');
+      allow list: if false;
+      allow create: if codeHash is string && codeHash.size() == 64 && codeHash.matches('^[a-f0-9]+$')
+        && incoming().keys().hasAll(['shareId', 'createdAt'])
+        && incoming().keys().hasOnly(['shareId', 'createdAt'])
+        && isValidId(incoming().shareId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

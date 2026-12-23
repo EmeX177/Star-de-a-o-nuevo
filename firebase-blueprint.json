@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "Kingdom": {
+      "title": "Kingdom",
+      "description": "Escena pública de los Tres Reyes Magos identificada por un enlace único; almacena solo el hash SHA-256 del código de propietario.",
+      "type": "object",
+      "properties": {
+        "shareId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerName": { "type": "string", "maxLength": 60 },
+        "ownerCodeHash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "backdrop": { "type": "string", "enum": ["desert", "sky", "aurora"] },
+        "melchor": { "type": "object" },
+        "gaspar": { "type": "object" },
+        "baltasar": { "type": "object" },
+        "elements": { "type": "array" },
+        "openDate": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shareId", "title", "ownerCodeHash", "backdrop", "melchor", "gaspar", "baltasar", "elements", "openDate", "createdAt", "updatedAt"]
+    },
+    "PublicGift": {
+      "title": "PublicGift",
+      "description": "Apariencia visual pública de un regalo cerrado a los pies de los Reyes (sin dedicatoria ni nombre).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shareId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "boxShape": { "type": "string", "enum": ["square", "tall", "chest", "bag", "cylinder"] },
+        "paperColor": { "type": "string", "maxLength": 24 },
+        "wrapPattern": { "type": "string", "enum": ["solid", "stars", "stripes", "dots", "diamonds"] },
+        "ribbonColor": { "type": "string", "maxLength": 24 },
+        "ribbonStyle": { "type": "string", "enum": ["classic", "double", "criss_cross", "star_knot"] },
+        "size": { "type": "string", "enum": ["sm", "md", "lg"] },
+        "opened": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "shareId", "boxShape", "paperColor", "wrapPattern", "ribbonColor", "ribbonStyle", "size", "opened", "createdAt"]
+    },
+    "GiftSecret": {
+      "title": "GiftSecret",
+      "description": "Dedicatoria secreta indexada por SHA-256(ownerCode:shareId)_giftId y bloqueada por request.time >= openDate.",
+      "type": "object",
+      "properties": {
+        "giftId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["giftId", "senderName", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/kingdoms/{shareId}": {
+      "schema": { "$ref": "#/entities/Kingdom" },
+      "description": "Escena principal de los Tres Reyes Magos accesible por su enlace único."
+    },
+    "/kingdoms/{shareId}/gifts/{giftId}": {
+      "schema": { "$ref": "#/entities/PublicGift" },
+      "description": "Cajas de regalo visibles a los pies de los Reyes (sin mensajes secretos)."
+    },
+    "/kingdoms/{shareId}/secrets/{secretKey}": {
+      "schema": { "$ref": "#/entities/GiftSecret" },
+      "description": "Notas secretas no listables protegidas por capacidad SHA-256 y fecha de apertura en servidor."
+    }
+  }
+}

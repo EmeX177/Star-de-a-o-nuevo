@@ -1,0 +1,6 @@
+{
+  "name": "STAR DE AÑO NUEVO",
+  "description": "Crea, personaliza y comparte tus propios Reyes Magos (Melchor, Gaspar y Baltasar) con regalos, elementos mágicos y dedicatorias.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
