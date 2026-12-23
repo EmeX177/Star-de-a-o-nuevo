@@ -9,7 +9,7 @@ import type {
 import { BACKDROP_OPTIONS, KING_META } from '../data/presets';
 import { KingIllustration } from './KingIllustration';
 import { MagicElementIcon } from './MagicElementsSvg';
-import { WrappedGiftSvg } from './WrappedGiftSvg';
+import { GiftButton } from './GiftButton';
 
 interface AbetoKingsStageProps {
   backdrop: BackdropStyle;
@@ -26,6 +26,7 @@ interface AbetoKingsStageProps {
   onSelectElement?: (id: string) => void;
   onMoveElement?: (id: string, x: number, y: number) => void;
   onClickGift?: (gift: PublicGift) => void;
+  onPreviewSender?: (gift: PublicGift) => Promise<string>;
   stageRef?: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -67,6 +68,7 @@ export function AbetoKingsStage({
   onSelectElement,
   onMoveElement,
   onClickGift,
+  onPreviewSender,
   stageRef,
 }: AbetoKingsStageProps) {
   const internalRef = useRef<HTMLDivElement | null>(null);
@@ -226,22 +228,14 @@ export function AbetoKingsStage({
             const style = getGiftSlotStyle(idx, Math.min(gifts.length, 36), gift.size);
             const isWiggling = wigglingGiftId === gift.id;
             return (
-              <button
+              <GiftButton
                 key={gift.id}
-                type="button"
-                onClick={() => onClickGift?.(gift)}
+                gift={gift}
+                onClick={onClickGift ? () => onClickGift(gift) : undefined}
+                onPreviewSender={onPreviewSender ? () => onPreviewSender(gift) : undefined}
                 style={style}
-                aria-label={gift.opened ? 'Regalo abierto' : 'Regalo cerrado'}
-                className={`pointer-events-auto absolute origin-bottom transition-transform duration-200 hover:-translate-y-2 hover:scale-110 cursor-pointer focus-visible:outline-none ${
-                  isWiggling ? 'animate-gift-wiggle' : 'animate-gift-drop'
-                }`}
-              >
-                <WrappedGiftSvg
-                  appearance={gift}
-                  opened={gift.opened}
-                  className="w-16 h-16 sm:w-20 sm:h-20 lg:w-[88px] lg:h-[88px] drop-shadow-[0_10px_18px_rgba(0,0,0,0.72)]"
-                />
-              </button>
+                wiggling={isWiggling}
+              />
             );
           })}
         </div>
@@ -258,3 +252,4 @@ export function AbetoKingsStage({
     </div>
   );
 }
+
