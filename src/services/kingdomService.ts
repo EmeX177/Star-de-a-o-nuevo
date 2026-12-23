@@ -91,6 +91,10 @@ export async function sendClosedGift(params: { shareId: string; appearance: Gift
 export function openGiftSecret(shareId: string, giftId: string, ownerCode: string): Promise<{ gift: PublicGift; secret: RevealedGiftSecret }> {
   return call('open', { shareId, giftId, ownerCode: normalizeOwnerCode(ownerCode) });
 }
+export async function getGiftSender(shareId: string, giftId: string, ownerCode: string): Promise<string> {
+  const result = await call<{ senderName: string }>('sender', { shareId, giftId, ownerCode: normalizeOwnerCode(ownerCode) });
+  return result.senderName;
+}
 export function subscribeToKingdom(shareId: string, callbacks: {
   onGiftAdded: (gift: PublicGift) => void; onGiftOpened: (id: string) => void; onKingdomUpdated: (kingdom: Kingdom) => void;
 }): () => void {
